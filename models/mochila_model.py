@@ -108,3 +108,60 @@ class MochilaModel:
             return False
         finally:
             db.close()
+
+    def obter_historico(self):
+        db = MySQLdb.connect(**self.config)
+        cursor = db.cursor()
+
+        try:
+            sql = """
+                SELECT c.id AS carregamento_id,
+                       t.motorista_nome,
+                       t.veiculo_placa,
+                       t.veiculo_tipo,
+                       t.tipo_carga_permitida,
+                       t.capacidade_maxima_kg,
+                       c.destino,
+                       c.horario_saida,
+                       c.horario_chegada,
+                       c.observacoes,
+                       c.created_at AS data_criacao,
+                       SUM(i.peso_kg) AS peso_total,
+                       SUM(i.valor_rs) AS valor_total,
+                       COUNT(i.id) AS total_itens,
+                       GROUP_CONCAT(CONCAT(i.nome, ' (', i.peso_kg, 'kg, R$ ', i.valor_rs, ')') SEPARATOR ' | ') AS itens
+                FROM transportes t
+                JOIN carregamentos c ON c.transporte_id = t.id
+                LEFT JOIN itens_estoque i ON i.carregamento_id = c.id
+                GROUP BY c.id
+                ORDER BY c.created_at DESC
+            """
+            cursor.execute(sql)
+            rows = cursor.fetchall()
+
+            historico = []
+            for row in rows:
+                historico.append({
+                    'carregamento_id': row[0],
+                    'motorista_nome': row[1],
+                    'veiculo_placa': row[2],
+                    'veiculo_tipo': row[3],
+                    'tipo_carga_permitida': row[4],
+                    'capacidade_maxima_kg': float(row[5] or 0),
+                    'destino': row[6],
+                    'horario_saida': str(row[7]),
+                    'horario_chegada': str(row[8]),
+                    'observacoes': row[9] or '',
+                    'data_criacao': str(row[10]),
+                    'peso_total': float(row[11] or 0),
+                    'valor_total': float(row[12] or 0),
+                    'total_itens': int(row[13] or 0),
+                    'itens': row[14] or ''
+                })
+
+            return historico
+        except Exception as e:
+            print(f"Erro ao obter histórico do banco: {e}")
+            return []
+        finally:
+            db.close()

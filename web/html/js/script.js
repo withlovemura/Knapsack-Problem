@@ -221,17 +221,13 @@ function salvar() {
   // 3. Executa a chamada remota para o Controller no Python
   eel.otimizar_e_salvar(transporte, itens)(function(retorno) {
     if (retorno.sucesso) {
-      const msg = document.getElementById('success-msg');
-      document.getElementById('success-text').textContent = 
-        `Otimizado com sucesso! Valor total na mochila: R$ ${retorno.valor_total.toFixed(2)}`;
-      
-      msg.style.display = 'flex';
-      
-      setTimeout(() => {
-        msg.style.display = 'none';
-      }, 4000);
+      if (!retorno.salvo) {
+        alert("Otimizado com sucesso, mas os dados não foram salvos no banco de dados.");
+      }
 
-      console.log("Mochila calculada. Itens selecionados para embarque:", retorno.itens_escolhidos);
+      eel.definir_resultado_temporario(retorno)(function() {
+        window.location.href = 'resultado.html';
+      });
     } else {
       alert("Erro de persistência: O algoritmo processou, mas os dados não puderam ser gravados no MySQL.");
     }
